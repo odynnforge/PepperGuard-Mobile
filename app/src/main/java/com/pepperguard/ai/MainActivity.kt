@@ -2,104 +2,117 @@ package com.pepperguard.ai
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
 
-    private val backgroundColor = Color.rgb(12, 20, 17)
-    private val accentColor = Color.rgb(111, 220, 139)
-    private val textColor = Color.rgb(240, 245, 241)
+    private val bg = Color.rgb(12, 20, 17)
+    private val green = Color.rgb(111, 220, 139)
+    private val white = Color.rgb(240, 245, 241)
+    private lateinit var preview: ImageView
+    private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = backgroundColor
-        window.navigationBarColor = backgroundColor
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(28, 48, 28, 28)
-            setBackgroundColor(backgroundColor)
+            setPadding(28, 35, 28, 28)
+            setBackgroundColor(bg)
         }
 
-        val brand = TextView(this).apply {
-            text = "🌿  PEPPERGUARD AI"
-            textSize = 17f
-            setTextColor(accentColor)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
+        fun text(value: String, size: Float, color: Int): TextView {
+            return TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(color)
+                gravity = Gravity.CENTER
+            }
         }
 
-        val title = TextView(this).apply {
-            text = "Protect your\npepper plants."
-            textSize = 34f
-            setTextColor(textColor)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(0, 60, 0, 16)
-        }
+        val brand = text("🌿  PEPPERGUARD AI", 17f, green)
+        brand.typeface = Typeface.DEFAULT_BOLD
 
-        val subtitle = TextView(this).apply {
-            text = "AI-powered leaf disease detection"
-            textSize = 15f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-        }
+        val title = text("Protect your\npepper plants.", 32f, white)
+        title.typeface = Typeface.DEFAULT_BOLD
+        title.setPadding(0, 35, 0, 12)
 
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(22, 30, 22, 30)
+        val subtitle = text(
+            "AI-powered leaf disease detection",
+            15f,
+            Color.LTGRAY
+        )
+
+        preview = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(Color.rgb(25, 38, 31))
+            contentDescription = "Selected pepper leaf image"
         }
 
-        val cardTitle = TextView(this).apply {
-            text = "Plant Health Analysis"
-            textSize = 21f
-            setTextColor(textColor)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
+        val chooseButton = Button(this).apply {
+            text = "CHOOSE LEAF PHOTO"
+            setTextColor(bg)
+            setBackgroundColor(green)
+            setOnClickListener {
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "image/*"
+                }
+                startActivityForResult(intent, 100)
+            }
         }
 
-        val cardDescription = TextView(this).apply {
-            text = "Analyze a pepper leaf image and discover potential diseases."
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(0, 14, 0, 24)
-        }
-
-        val analyzeButton = Button(this).apply {
-            text = "GET STARTED"
-            textSize = 15f
-            setTextColor(Color.rgb(12, 20, 17))
-            setBackgroundColor(accentColor)
-            isAllCaps = false
-        }
-
-        card.addView(cardTitle)
-        card.addView(cardDescription)
-        card.addView(analyzeButton)
+        status = text("No image selected yet.", 14f, Color.LTGRAY)
+        status.setPadding(0, 16, 0, 0)
 
         root.addView(brand)
         root.addView(title)
         root.addView(subtitle)
 
-        root.addView(card, LinearLayout.LayoutParams(
+        root.addView(preview, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 260
+        ).apply {
+            topMargin = 35
+        })
+
+        root.addView(chooseButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = 55
+            topMargin = 22
         })
 
+        root.addView(status)
+
         setContentView(root)
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == 100 && resultCode == RESULT_OK) {
+            val imageUri: Uri? = data?.data
+            if (imageUri != null) {
+                preview.setImageURI(imageUri)
+                status.text = "Photo selected successfully."
+            }
+        }
     }
 }
